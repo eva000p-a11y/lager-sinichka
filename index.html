@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Лагерь «Синичка» — Визуальная новелла</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Georgia', serif;
+            overflow: hidden;
+        }
+
+        #game-container {
+            width: 900px;
+            height: 600px;
+            position: relative;
+            border: 3px solid #333;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        #background {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        /* Общий контейнер для всех персонажей */
+        #characters-layer {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 100%;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        /* Персонаж слева */
+        .char-left {
+            position: absolute;
+            bottom: 0;
+            left: 20px;
+            height: 85%;
+            max-height: 510px;
+            object-fit: contain;
+            object-position: bottom;
+        }
+
+        /* Персонаж справа */
+        .char-right {
+            position: absolute;
+            bottom: 0;
+            right: 20px;
+            height: 85%;
+            max-height: 510px;
+            object-fit: contain;
+            object-position: bottom;
+        }
+
+        /* Персонаж по центру */
+        .char-center {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            height: 88%;
+            max-height: 530px;
+            object-fit: contain;
+            object-position: bottom;
+        }
+
+        /* Два персонажа: левый и правый одновременно */
+        .char-duo-left {
+            position: absolute;
+            bottom: 0;
+            left: 50px;
+            height: 82%;
+            max-height: 490px;
+            object-fit: contain;
+            object-position: bottom;
+        }
+
+        .char-duo-right {
+            position: absolute;
+            bottom: 0;
+            right: 50px;
+            height: 82%;
+            max-height: 490px;
+            object-fit: contain;
+            object-position: bottom;
+        }
+
+        #textbox {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 180px;
+            background: rgba(0, 0, 0, 0.85);
+            color: #fff;
+            padding: 20px 25px;
+            border-top: 2px solid #444;
+            cursor: pointer;
+            z-index: 5;
+        }
+
+        #speaker-name {
+            font-size: 20px;
+            font-weight: bold;
+            color: #ffcc00;
+            margin-bottom: 8px;
+        }
+
+        #dialogue-text {
+            font-size: 17px;
+            line-height: 1.6;
+            min-height: 60px;
+            color: #e0e0e0;
+        }
+
+        #choices-container {
+            position: absolute;
+            bottom: 190px;
+            left: 0;
+            right: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            z-index: 6;
+        }
+
+        .choice-btn {
+            background: rgba(0, 0, 0, 0.9);
+            color: #ffcc00;
+            border: 2px solid #ffcc00;
+            padding: 12px 30px;
+            font-size: 17px;
+            cursor: pointer;
+            border-radius: 6px;
+            font-family: 'Georgia', serif;
+            transition: all 0.3s;
+            min-width: 350px;
+            text-align: center;
+        }
+
+        .choice-btn:hover {
+            background: #ffcc00;
+            color: #000;
+            border-color: #ffcc00;
+        }
+
+        #next-indicator {
+            position: absolute;
+            bottom: 10px;
+            right: 25px;
+            color: #999;
+            font-size: 14px;
+            animation: blink 1.5s infinite;
+            pointer-events: none;
+            z-index: 6;
+        }
+
+        @keyframes blink {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        #start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            z-index: 10;
+        }
+
+        #start-screen h1 {
+            font-size: 42px;
+            color: #ffcc00;
+            margin-bottom: 15px;
+            text-shadow: 0 0 20px rgba(255, 204, 0, 0.5);
+        }
+
+        #start-screen h2 {
+            font-size: 24px;
+            color: #ccc;
+            margin-bottom: 50px;
+            font-weight: normal;
+        }
+
+        #start-btn {
+            background: transparent;
+            color: #ffcc00;
+            border: 2px solid #ffcc00;
+            padding: 15px 60px;
+            font-size: 22px;
+            cursor: pointer;
+            border-radius: 6px;
+            font-family: 'Georgia', serif;
+            transition: all 0.3s;
+        }
+
+        #start-btn:hover {
+            background: #ffcc00;
+            color: #000;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        #end-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            z-index: 10;
+        }
+
+        #end-screen h2 {
+            font-size: 38px;
+            color: #ffcc00;
+            margin-bottom: 20px;
+        }
+
+        #end-screen p {
+            font-size: 18px;
+            color: #ccc;
+            margin-bottom: 15px;
+            text-align: center;
+            max-width: 600px;
+            line-height: 1.6;
+        }
+
+        #restart-btn {
+            background: transparent;
+            color: #ffcc00;
+            border: 2px solid #ffcc00;
+            padding: 12px 40px;
+            font-size: 18px;
+            cursor: pointer;
+            border-radius: 6px;
+            font-family: 'Georgia', serif;
+            transition: all 0.3s;
+            margin-top: 20px;
+        }
+
+        #restart-btn:hover {
+            background: #ffcc00;
+            color: #000;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <img id="background" src="" alt="Фон">
+        <div id="characters-layer">
+            <img id="char-left" class="char-left hidden" src="" alt="">
+            <img id="char-right" class="char-right hidden" src="" alt="">
+            <img id="char-center" class="char-center hidden" src="" alt="">
+            <img id="char-duo-left" class="char-duo-left hidden" src="" alt="">
+            <img id="char-duo-right" class="char-duo-right hidden" src="" alt="">
+        </div>
+
+        <div id="start-screen">
+            <h1>ЛАГЕРЬ «СИНИЧКА»</h1>
+            <h2>Визуальная новелла-расследование</h2>
+            <button id="start-btn" onclick="startGame()">НАЧАТЬ</button>
+        </div>
+
+        <div id="end-screen" class="hidden">
+            <h2 id="end-title"></h2>
+            <p id="end-description"></p>
+            <button id="restart-btn" onclick="restartGame()">ПЕРЕИГРАТЬ</button>
+        </div>
+
+        <div id="choices-container" class="hidden"></div>
+
+        <div id="textbox" class="hidden">
+            <div id="speaker-name"></div>
+            <div id="dialogue-text"></div>
+            <div id="next-indicator">▼</div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== БАЗА ИЗОБРАЖЕНИЙ ====================
+        const IMAGES = {
+            korpus: "https://i.ibb.co/LD7z7HhV/building-jpg.jpg",
+            stolovaya: "https://i.ibb.co/VWFXPRpV/canteen-jpg.jpg",
+            koridor: "https://i.ibb.co/BXyWNPp/corridor-jpg.jpg",
+            les: "https://i.ibb.co/2Yk2DFr0/forest-jpg.jpg",
+            vorota: "https://i.ibb.co/m5ykwhvk/gate-jpg.jpg",
+            aktovy: "https://i.ibb.co/b52ywjwp/hall-jpg.jpg",
+            postroenie: "https://i.ibb.co/jkPxF72J/outside-jpg.jpg",
+            domPol: "https://i.ibb.co/20zPSQqf/police-house-jpg.jpg",
+            komnataDen: "https://i.ibb.co/WjgGT4j/room-jpg.jpg",
+            komnataNoch: "https://i.ibb.co/Ld2Fv7JZ/room-n-jpg.jpg",
+            director: "https://i.ibb.co/4n9NpWWD/director-png.png",
+            sasha: "https://i.ibb.co/wFVVkCWN/gg-png.png",
+            katya: "https://i.ibb.co/XkLPpChD/katya-png.png",
+            nikolay: "https://i.ibb.co/4n5qFTSH/nikolay-png.png",
+            sergey: "https://i.ibb.co/q3TZpVxX/sergey-png.png",
+            vanya: "https://i.ibb.co/ym8vN93V/vanya-png.png",
+            black: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='600'%3E%3Crect width='900' height='600' fill='black'/%3E%3C/svg%3E"
+        };
+
+        // ==================== СОСТОЯНИЕ ИГРЫ ====================
+        let currentScene = null;
+        let sceneIndex = 0;
+        let branch = null;
+        let choiceA1 = null;
+
+        // ==================== ФУНКЦИИ ОТОБРАЖЕНИЯ ПЕРСОНАЖЕЙ ====================
+        function hideAllCharacters() {
+            document.getElementById('char-left').classList.add('hidden');
+            document.getElementById('char-right').classList.add('hidden');
+            document.getElementById('char-center').classList.add('hidden');
+            document.getElementById('char-duo-left').classList.add('hidden');
+            document.getElementById('char-duo-right').classList.add('hidden');
+        }
+
+        // Показать одного персонажа
+        function showSingle(position, imageKey) {
+            hideAllCharacters();
+            const imgSrc = IMAGES[imageKey];
+            if (!imgSrc) return;
+
+            if (position === 'left') {
+                document.getElementById('char-left').src = imgSrc;
+                document.getElementById('char-left').classList.remove('hidden');
+            } else if (position === 'right') {
+                document.getElementById('char-right').src = imgSrc;
+                document.getElementById('char-right').classList.remove('hidden');
+            } else if (position === 'center') {
+                document.getElementById('char-center').src = imgSrc;
+                document.getElementById('char-center').classList.remove('hidden');
+            }
+        }
+
+        // Показать двух персонажей одновременно
+        function showDuo(leftKey, rightKey) {
+            hideAllCharacters();
+            const leftSrc = IMAGES[leftKey];
+            const rightSrc = IMAGES[rightKey];
+            if (leftSrc) {
+                document.getElementById('char-duo-left').src = leftSrc;
+                document.getElementById('char-duo-left').classList.remove('hidden');
+            }
+            if (rightSrc) {
+                document.getElementById('char-duo-right').src = rightSrc;
+                document.getElementById('char-duo-right').classList.remove('hidden');
+            }
+        }
+
+        // Карта сцен с персонажами: для каждой сцены указываем, кто должен быть виден
+        function getSceneCharacters(speaker, bg) {
+            // Саша и Ваня в комнате/коридоре — показываем обоих
+            if ((bg === 'komnataDen' || bg === 'komnataNoch' || bg === 'koridor') &&
+                (speaker.includes('Саша') || speaker.includes('Ваня'))) {
+                return { type: 'duo', left: 'sasha', right: 'vanya' };
+            }
+
+            // Саша и Сергей вместе
+            if ((bg === 'komnataDen' || bg === 'komnataNoch' || bg === 'koridor') &&
+                (speaker.includes('Саша') && !speaker.includes('монолог'))) {
+                if (speaker.includes('Сергей') || currentScene && currentScene[sceneIndex - 1] && currentScene[
+                        sceneIndex - 1].speaker.includes('Сергей')) {
+                    return { type: 'duo', left: 'sasha', right: 'sergey' };
+                }
+            }
+
+            // Одиночные персонажи
+            if (speaker.includes('Саша')) return { type: 'single', pos: 'left', key: 'sasha' };
+            if (speaker.includes('Ваня')) return { type: 'single', pos: 'right', key: 'vanya' };
+            if (speaker.includes('Сергей')) return { type: 'single', pos: 'center', key: 'sergey' };
+            if (speaker.includes('Николай')) return { type: 'single', pos: 'center', key: 'nikolay' };
+            if (speaker.includes('Директор')) return { type: 'single', pos: 'center', key: 'director' };
+            if (speaker.includes('Катя')) return { type: 'single', pos: 'right', key: 'katya' };
+
+            return { type: 'none' };
+        }
+
+        function updateCharacters(speaker, bg) {
+            const chars = getSceneCharacters(speaker, bg);
+
+            if (chars.type === 'single') {
+                showSingle(chars.pos, chars.key);
+            } else if (chars.type === 'duo') {
+                showDuo(chars.left, chars.right);
+            } else {
+                hideAllCharacters();
+            }
+        }
+
+        function setBackground(bgName) {
+            document.getElementById('background').src = IMAGES[bgName] || IMAGES['black'];
+        }
+
+        function showTextbox(speaker, text) {
+            document.getElementById('speaker-name').textContent = speaker;
+            document.getElementById('dialogue-text').textContent = text;
+            document.getElementById('textbox').classList.remove('hidden');
+            document.getElementById('choices-container').classList.add('hidden');
+            document.getElementById('next-indicator').style.display = 'block';
+        }
+
+        function showChoices(choices) {
+            const container = document.getElementById('choices-container');
+            container.innerHTML = '';
+            container.classList.remove('hidden');
+            document.getElementById('next-indicator').style.display = 'none';
+            hideAllCharacters();
+
+            choices.forEach(choice => {
+                const btn = document.createElement('button');
+                btn.className = 'choice-btn';
+                btn.textContent = choice.label;
+                btn.onclick = choice.action;
+                container.appendChild(btn);
+            });
+        }
+
+        function playScene(scene, callback) {
+            sceneIndex = 0;
+            currentScene = scene;
+
+            function showNext() {
+                if (sceneIndex < scene.length) {
+                    const line = scene[sceneIndex];
+                    setBackground(line.bg);
+                    updateCharacters(line.speaker, line.bg);
+                    showTextbox(line.speaker, line.text);
+                    sceneIndex++;
+                } else {
+                    document.getElementById('next-indicator').style.display = 'none';
+                    hideAllCharacters();
+                    currentScene = null;
+                    if (callback) callback();
+                    return;
+                }
+            }
+
+            document.getElementById('textbox').onclick = showNext;
+            showNext();
+        }
+
+        function endGame(title, description) {
+            document.getElementById('textbox').classList.add('hidden');
+            document.getElementById('choices-container').classList.add('hidden');
+            hideAllCharacters();
+            document.getElementById('end-title').textContent = title;
+            document.getElementById('end-description').textContent = description;
+            document.getElementById('end-screen').classList.remove('hidden');
+            document.getElementById('next-indicator').style.display = 'none';
+            setBackground('black');
+        }
+
+        function restartGame() {
+            document.getElementById('end-screen').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+            document.getElementById('textbox').classList.add('hidden');
+            document.getElementById('choices-container').classList.add('hidden');
+            hideAllCharacters();
+            currentScene = null;
+            sceneIndex = 0;
+            branch = null;
+            choiceA1 = null;
+            setBackground('black');
+        }
+
+        // ==================== СЦЕНАРИЙ ====================
+
+        const PROLOG = [
+            { bg: "black", speaker: "", text: "ПРОЛОГ" },
+            { bg: "black", speaker: "Саша (внутренний монолог)",
+                text: "Вчера был заезд. Я познакомился с Ваней — рыжим оптимистом, и Катей — тихой девушкой, которая хотела домой." },
+            { bg: "black", speaker: "Саша (внутренний монолог)",
+                text: "Ночью нас подняли по тревоге. Катя не пришла в актовый зал. Её нашли в лесу. Мёртвой." },
+            { bg: "black", speaker: "Саша (внутренний монолог)",
+                text: "А полицейский, которого я видел у ворот ещё днём, стоял на сцене рядом с директором. Он был здесь до того, как всё случилось." },
+            { bg: "black", speaker: "Саша (внутренний монолог)", text: "Лагерь закрыт. Но я не буду просто сидеть и ждать." },
+        ];
+
+        const DAY2_ROOM_MORNING = [
+            { bg: "komnataDen", speaker: "Саша (внутренний монолог)",
+                text: "Опять этот сон про полицейского. Тревога не отпускает. Лагерь. Катя. Всё по-настоящему." },
+            { bg: "komnataDen", speaker: "Сергей", text: "Подъём! Через пятнадцать минут построение. Зарядка, завтрак. Не опаздывать." },
+            { bg: "komnataDen", speaker: "Саша", text: "Ваня, просыпайся." },
+            { bg: "komnataDen", speaker: "Ваня", text: "А?! Где я?! Я ничего не делал!" },
+            { bg: "komnataDen", speaker: "Саша", text: "Тихо! Ты в лагере. Пора вставать." },
+            { bg: "komnataDen", speaker: "Ваня", text: "Фух... Саша, это ты. Кошмар приснился. Бегу!" },
+        ];
+
+        const DAY2_CORRIDOR = [
+            { bg: "koridor", speaker: "Саша (внутренний монолог)",
+                text: "Ни на ком нет лица. Сергей пытается держаться, но руки дрожат." },
+            { bg: "koridor", speaker: "Сергей", text: "Все здесь? Идём на построение. Тихо, без разговоров." },
+        ];
+
+        const DAY2_POSTROENIE = [
+            { bg: "postroenie", speaker: "Директор",
+                text: "Тихо! То, что произошло — трагический несчастный случай. До выяснения обстоятельств... никто не покидает лагерь." },
+            { bg: "postroenie", speaker: "Саша (внутренний монолог)",
+                text: "Он запнулся. «Несчастный случай» — но никого не выпускают? Так делают, только если убийца среди нас." },
+            { bg: "postroenie", speaker: "Ваня", text: "Саш, ну чего ты напрягся? Может, завтра всех по домам..." },
+            { bg: "postroenie", speaker: "Саша",
+                text: "Вань, остановись. Здесь что-то неладное. Расскажу после завтрака. А сейчас — молчи." },
+        ];
+
+        const DAY2_ROOM_AFTER = [
+            { bg: "komnataDen", speaker: "Ваня", text: "Ну, рассказывай." },
+            { bg: "komnataDen", speaker: "Саша",
+                text: "Смерть Кати — не случайность. И полицейский был здесь ещё до её гибели." },
+            { bg: "komnataDen", speaker: "Ваня", text: "Думаешь, тут убийца? Саш, это опасно..." },
+            { bg: "komnataDen", speaker: "Саша", text: "Катя была из нашего отряда. Я не могу просто сидеть." },
+            { bg: "komnataDen", speaker: "Ваня", text: "Ладно. Я помогу. Но если поймают — ты виноват." },
+            { bg: "komnataDen", speaker: "Саша", text: "Договорились." },
+        ];
+
+        const DAY2_ROOM_EVENING = [
+            { bg: "komnataDen", speaker: "Саша",
+                text: "Вань, я вспомнил. Когда мы шли от ворот, я видел домик за деревьями. Туда уходил полицейский." },
+            { bg: "komnataDen", speaker: "Ваня", text: "Если он там живёт — может, там улики? Давай после отбоя проберёмся!" },
+            { bg: "komnataDen", speaker: "Саша", text: "Нам запретили выходить." },
+            { bg: "komnataDen", speaker: "Ваня", text: "Так мы вдвоём! Ночью все спят." },
+            { bg: "komnataDen", speaker: "Саша", text: "Ладно. Только тихо. Ждём отбоя." },
+        ];
+
+        const BRANCH_A_SERGEY = [
+            { bg: "komnataDen", speaker: "Саша", text: "Вань, давай расскажем Сергею. Он взрослый." },
+            { bg: "komnataDen", speaker: "Ваня", text: "Ладно." },
+            { bg: "koridor", speaker: "Саша", text: "Сергей! У нас подозрения насчёт полицейского." },
+            { bg: "koridor", speaker: "Сергей", text: "Вот как... Спасибо. Я разберусь. А вы не лезьте больше никуда." },
+            { bg: "komnataNoch", speaker: "Саша (внутренний монолог)", text: "Сергей говорит по телефону. Я слышу..." },
+            { bg: "komnataNoch", speaker: "Сергей (в трубку)",
+                text: "Да... пацан и девчонка что-то подозревают. Нет, не про меня. Про полицейского. Идиоты. Всё под контролем." },
+            { bg: "komnataNoch", speaker: "Саша (внутренний монолог)", text: "Это Сергей. Всё время был он." },
+        ];
+
+        const BRANCH_B_FOREST = [
+            { bg: "komnataDen", speaker: "Саша", text: "Нет, Вань. Никому не говорим. Сами." },
+            { bg: "komnataDen", speaker: "Ваня", text: "Тогда ждём отбоя." },
+            { bg: "les", speaker: "Саша (внутренний монолог)",
+                text: "Крадёмся к домику. Заглядываем в окно — Николай пьёт чай." },
+            { bg: "les", speaker: "Ваня", text: "Выглядит обычно. Может, он просто..." },
+            { bg: "les", speaker: "", text: "*Ваня наступает на ветку. Треск!*" },
+            { bg: "les", speaker: "Николай", text: "Кто там?!" },
+            { bg: "les", speaker: "Саша", text: "Бежим!" },
+            { bg: "les", speaker: "Саша (внутренний монолог)",
+                text: "Ваня спотыкается. Николай ловит его. Я прячусь за деревом." },
+            { bg: "les", speaker: "Саша (внутренний монолог)", text: "Ваня... Прости. Нужно ждать." },
+        ];
+
+        const BRANCH_B_POLICE_HOUSE = [
+            { bg: "domPol", speaker: "Ваня", text: "Вы меня арестуете?!" },
+            { bg: "domPol", speaker: "Николай", text: "Чай пей. Не трясись. Меня Николаем зовут. Ты кто?" },
+            { bg: "domPol", speaker: "Ваня", text: "В-Ваня... Из одиннадцатого отряда." },
+            { bg: "domPol", speaker: "Николай",
+                text: "И чего ночью шастаешь? Ладно. Прощаю на первый раз. Иди тихо в корпус. Попадёшься ещё — будет плохо." },
+            { bg: "domPol", speaker: "Ваня", text: "Спасибо, дядь Коль!" },
+        ];
+
+        const BRANCH_B_AFTER = [
+            { bg: "komnataNoch", speaker: "Саша", text: "Ваня! Ты цел?" },
+            { bg: "komnataNoch", speaker: "Ваня", text: "Он меня чаем напоил. Нормальный мужик. Мы ошиблись, Саш." },
+            { bg: "komnataNoch", speaker: "Саша", text: "Да... наверное." },
+            { bg: "komnataNoch", speaker: "Саша (внутренний монолог)",
+                text: "Нет. Он просто притворяется добрым. Ваня слишком наивный. Дальше я сам." },
+        ];
+
+        const DAY3_MORNING = [
+            { bg: "komnataDen", speaker: "Сергей",
+                text: "Саша, можно? Ты с Ваней шушукаетесь. Это из-за Кати? Может, я помогу?" },
+            { bg: "komnataDen", speaker: "Саша (внутренний монолог)", text: "Он выглядит искренним. Может, довериться?" },
+        ];
+
+        const DAY3_OBSERVATION = [
+            { bg: "komnataDen", speaker: "Саша", text: "Спасибо, я сам." },
+            { bg: "komnataDen", speaker: "Сергей", text: "Будь осторожен." },
+            { bg: "komnataDen", speaker: "Саша (внутренний монолог)",
+                text: "Весь день наблюдаю. Сергей не ест. Теребит рукав. Там царапина?" },
+            { bg: "komnataNoch", speaker: "Сергей (в трубку)",
+                text: "Да. Дети подозревают полицейского. Идиоты. Всё под контролем." },
+            { bg: "komnataNoch", speaker: "Саша (внутренний монолог)", text: "Это Сергей. Убийца — наш вожатый." },
+            { bg: "komnataNoch", speaker: "", text: "*Половица скрипит. Сергей оборачивается.*" },
+            { bg: "komnataNoch", speaker: "Сергей", text: "Саша... А я как раз о тебе думал." },
+        ];
+
+        // ==================== ЛОГИКА СЮЖЕТА ====================
+
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            playScene(PROLOG, () => {
+                playScene(DAY2_ROOM_MORNING, () => {
+                    playScene(DAY2_CORRIDOR, () => {
+                        playScene(DAY2_POSTROENIE, () => {
+                            playScene(DAY2_ROOM_AFTER, () => {
+                                playScene(DAY2_ROOM_EVENING, () => {
+                                    showChoice1();
+                                });
+                            });
+                        });
+                    });
+                });
+            });
+        }
+
+        function showChoice1() {
+            showChoices([
+                { label: "А) Рассказать Сергею о подозрениях", action: () => { choiceA1 = 'A';
+                        goBranchA(); } },
+                { label: "Б) Никому не говорить, действовать самим", action: () => { choiceA1 = 'B';
+                        goBranchB(); } }
+            ]);
+        }
+
+        function goBranchA() {
+            branch = 'A';
+            playScene(BRANCH_A_SERGEY, () => {
+                showChoice2_A();
+            });
+        }
+
+        function goBranchB() {
+            branch = 'B';
+            playScene(BRANCH_B_FOREST, () => {
+                playScene(BRANCH_B_POLICE_HOUSE, () => {
+                    playScene(BRANCH_B_AFTER, () => {
+                        playScene(DAY3_MORNING, () => {
+                            showChoice2_B();
+                        });
+                    });
+                });
+            });
+        }
+
+        function showChoice2_A() {
+            showChoices([
+                { label: "А) Бежать к Николаю", action: () => ending2() },
+                { label: "Б) Поговорить с Сергеем", action: () => ending3() }
+            ]);
+        }
+
+        function showChoice2_B() {
+            showChoices([
+                { label: "А) «Сергей, я тебе доверяю. Полицейский — подозреваемый.»", action: () => ending1() },
+                { label: "Б) «Спасибо, Сергей. Я сам разберусь.»", action: () => continueBranchB() }
+            ]);
+        }
+
+        function continueBranchB() {
+            playScene(DAY3_OBSERVATION, () => {
+                showFinalChoice();
+            });
+        }
+
+        function showFinalChoice() {
+            showChoices([
+                { label: "А) Бежать", action: () => ending2() },
+                { label: "Б) Говорить", action: () => ending3() }
+            ]);
+        }
+
+        // ==================== КОНЦОВКИ ====================
+
+        function ending1() {
+            const scene = [
+                { bg: "komnataDen", speaker: "Саша", text: "Сергей, я тебе доверяю. Это полицейский Николай." },
+                { bg: "komnataDen", speaker: "Сергей", text: "Хорошо. Передам директору." },
+                { bg: "komnataNoch", speaker: "Голос", text: "Ещё одна... Из пятого отряда... В лесу..." },
+                { bg: "black", speaker: "Саша (внутренний монолог)",
+                    text: "Мы ошиблись. Полицейский невиновен. А убийца на свободе." },
+            ];
+            playScene(scene, () => {
+                endGame("Концовка 1 — «ОШИБКА»", "Убийца не найден. Лагерь закрыт навсегда.");
+            });
+        }
+
+        function ending2() {
+            const scene = [
+                { bg: "domPol", speaker: "Саша", text: "Николай! Помогите! Это Сергей!" },
+                { bg: "domPol", speaker: "Николай", text: "Стоять! Руки!" },
+                { bg: "domPol", speaker: "Сергей", text: "Ты не докажешь..." },
+                { bg: "domPol", speaker: "", text: "*Сигнал сирен. Сергея уводят.*" },
+                { bg: "domPol", speaker: "Николай", text: "Ты молодец. Всё кончилось." },
+                { bg: "vorota", speaker: "Ваня", text: "Саш, прости меня." },
+                { bg: "vorota", speaker: "Саша", text: "Ты тоже помог, Вань." },
+                { bg: "vorota", speaker: "Ваня", text: "На летнюю смену поедешь?" },
+                { bg: "vorota", speaker: "Саша", text: "Давай просто домой." },
+            ];
+            playScene(scene, () => {
+                endGame("Концовка 2 — «СПРАВЕДЛИВОСТЬ»", "Убийца пойман. Справедливость восторжествовала.");
+            });
+        }
+
+        function ending3() {
+            const scene = [
+                { bg: "komnataNoch", speaker: "Саша", text: "Сергей, давай поговорим. Зачем ты это сделал?" },
+                { bg: "komnataNoch", speaker: "Сергей", text: "Она увидела то, чего не должна. Случайность." },
+                { bg: "komnataNoch", speaker: "Саша", text: "Пойдём к директору. Сдайся." },
+                { bg: "komnataNoch", speaker: "Сергей", text: "Поздно." },
+                { bg: "komnataNoch", speaker: "", text: "*Шаг вперёд. В руке что-то блестит.*" },
+                { bg: "komnataNoch", speaker: "Сергей", text: "Я ведь говорил — не гулять поодиночке." },
+                { bg: "black", speaker: "", text: "*Темнота. Тишина.*" },
+            ];
+            playScene(scene, () => {
+                endGame("Концовка 3 — «ТИШИНА»", "Страшная правда ушла в темноту вместе с тобой.");
+            });
+        }
+
+        // ==================== ИНИЦИАЛИЗАЦИЯ ====================
+        setBackground('black');
+    </script>
+</body>
+</html>
